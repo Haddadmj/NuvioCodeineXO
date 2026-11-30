@@ -1,7 +1,7 @@
 <resources>
     <!-- Hub -->
     <string name="xo_section_quick_setup">QUICK SETUP</string>
-    <string name="xo_onboarding_title">Revisit CodeineXO Onboarding</string>
+    <string name="xo_onboarding_title">Revisit Nightreel Onboarding</string>
     <string name="xo_onboarding_description">Re-run setup wizard or review and apply recommended presets</string>
     <string name="xo_section_support">SUPPORT</string>
     <string name="xo_support_discord_dm">DM me on Discord @ codeine_xo to report issues</string>

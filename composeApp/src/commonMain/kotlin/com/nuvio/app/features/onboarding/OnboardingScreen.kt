@@ -599,7 +599,7 @@ private fun RecommendedSetupStepContent(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "One-click activation for the definitive CodeineXO streaming configuration.",
+            text = "One-click activation for the definitive Nightreel streaming configuration.",
             style = MaterialTheme.typography.bodyLarge,
             color = tokens.colors.textSecondary,
             textAlign = TextAlign.Center,
@@ -648,7 +648,7 @@ private fun RecommendedSetupStepContent(
                         }
                         Column {
                             Text(
-                                text = "Apply Recommended CodeineXO Setup",
+                                text = "Apply Recommended Nightreel Setup",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = tokens.colors.textPrimary,
                                 fontWeight = FontWeight.Bold,
@@ -898,7 +898,7 @@ private fun ReadyStepContent(
             FeatureHighlightRow(
                 icon = Icons.Rounded.Settings,
                 title = "Settings Re-access",
-                subtitle = "Open Settings > CodeineXO or General anytime to launch this setup wizard again.",
+                subtitle = "Open Settings > Nightreel or General anytime to launch this setup wizard again.",
             )
         }
 
@@ -938,7 +938,7 @@ private fun ReadyStepContent(
                     horizontalArrangement = Arrangement.Center,
                 ) {
                     Text(
-                        text = if (isReviewMode) "Finish Review" else "Launch CodeineXO",
+                        text = if (isReviewMode) "Finish Review" else "Launch Nightreel",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )

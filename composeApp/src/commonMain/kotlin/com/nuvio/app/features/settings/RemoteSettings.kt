@@ -71,7 +71,7 @@ internal fun RemoteSettings(isTablet: Boolean) {
                 description = connection.error ?: if (enabled && url == null) {
                     stringResource(Res.string.compose_settings_remote_no_address)
                 } else {
-                    "Control Nuvio from a phone on the same Wi-Fi"
+                    "Control Nightreel from a phone on the same Wi-Fi"
                 },
                 checked = enabled,
                 isTablet = isTablet,

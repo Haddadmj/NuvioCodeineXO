@@ -2010,7 +2010,7 @@ internal class NativePlayerController(
                         runCatching { nativeDispose(current) }
                             .onSuccess { log.d { "pre-navigation dispose completed handle=$current" } }
                             .onFailure { error ->
-                                failureMessage = "Native player shutdown failed. Quit Nuvio before removing the player."
+                                failureMessage = "Native player shutdown failed. Quit Nightreel before removing the player."
                                 log.w(error) { "pre-navigation dispose failed handle=$current" }
                             }
                         releaseParallelProxy(current)
@@ -2188,7 +2188,7 @@ internal class NativePlayerController(
 
     private fun recordTerminalDisposeFailure(error: Throwable, operation: String, nativeHandle: Long) {
         synchronized(lifecycleLock) {
-            terminalReleaseFailure = "Native player shutdown failed. Quit Nuvio before removing the player."
+            terminalReleaseFailure = "Native player shutdown failed. Quit Nightreel before removing the player."
         }
         log.w(error) { "$operation dispose failed handle=$nativeHandle" }
     }
