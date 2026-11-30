@@ -7276,7 +7276,7 @@ seek.addEventListener("input", () => {
   else showKeyboardSeekPreview(scrubPositionMs);
 });
 
-seek.addEventListener("change", () => {
+const finishSeekScrub = () => {
   frozenSeekTimePositionMs = null;
   noteChromeActivity();
   triggerSeekbarOnlyOnSeek();
@@ -7290,7 +7290,8 @@ seek.addEventListener("change", () => {
   if (!playerToast || !playerToast.classList.contains("visible")) {
     hideSeekbarOnly();
   }
-});
+};
+seek.addEventListener("change", finishSeekScrub);
 
 function updateSeekPointer(event) {
   if (event.pointerType && event.pointerType !== "mouse") return;
@@ -7339,6 +7340,9 @@ seek.addEventListener("pointerdown", event => {
 });
 window.addEventListener("pointerup", event => {
   if (seekPointerDownX === null) return;
+  // macOS WebKit can skip the range's change event after a click, which left the seek unsent; finish it here
+  // once the browser had its chance (change clears isScrubbing first where it does fire).
+  window.setTimeout(() => { if (isScrubbing) finishSeekScrub(); }, 0);
   frozenSeekTimePositionMs = null;
   seekPointerDownX = null;
   seekDragActive = false;
