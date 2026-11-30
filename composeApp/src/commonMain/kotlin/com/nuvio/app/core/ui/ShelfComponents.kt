@@ -92,6 +92,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.nuvio.app.isDesktop
+import com.nuvio.app.isMacOs
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.home_view_all
 import nuvio.composeapp.generated.resources.home_scroll_left
@@ -363,6 +364,8 @@ internal fun Modifier.nuvioPosterRowMouseWheelScroll(
     horizontalOnly: Boolean = false,
 ): Modifier {
     if (!isDesktop || !enabled) return this
+    // macOS already smooths and momentum-scrolls trackpad input; the LazyRow follows it natively.
+    if (isMacOs) return macHorizontalWheelReport()
 
     return composed {
         val horizontalEvents = LocalHorizontalWheelEvents.current

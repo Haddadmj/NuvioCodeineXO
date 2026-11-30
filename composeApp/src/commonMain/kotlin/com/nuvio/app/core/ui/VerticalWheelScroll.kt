@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.isDesktop
+import com.nuvio.app.isMacOs
 import kotlin.math.abs
 
 /** Modifier-local routing also follows children composed by lazy layouts. */
@@ -82,7 +83,8 @@ internal fun Modifier.nuvioVerticalMouseWheelScroll(
     rowAnchors: (() -> List<Int>)? = null,
     consumeAtBounds: Boolean = false,
 ): Modifier {
-    if (!isDesktop || !enabled) return this
+    // macOS already smooths and momentum-scrolls trackpad input; Compose's native scrolling follows it 1:1.
+    if (!isDesktop || isMacOs || !enabled) return this
     return composed {
         val active = LocalScreenActive.current
         val scope = rememberCoroutineScope()
@@ -135,6 +137,25 @@ internal fun Modifier.nuvioVerticalMouseWheelScroll(
     }
 }
 
+/**
+ * macOS: the row scrolls natively from the trackpad's horizontal deltas. This only reports sideways
+ * swipes to an enclosing page switcher, without consuming them, so vertical swipes stay with the page.
+ */
+internal fun Modifier.macHorizontalWheelReport(): Modifier = composed {
+    val horizontalEvents = LocalHorizontalWheelEvents.current
+    pointerInput(horizontalEvents) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.type != PointerEventType.Scroll) continue
+                val x = event.changes.sumOf { it.scrollDelta.x.toDouble() }
+                val y = event.changes.sumOf { it.scrollDelta.y.toDouble() }
+                if (x != 0.0 && abs(x) > abs(y)) horizontalEvents?.handled = true
+            }
+        }
+    }
+}
+
 /** Reserve native wheel input, then scroll horizontal containers with vertical or horizontal wheel events. */
 @OptIn(ExperimentalComposeUiApi::class)
 internal fun Modifier.nuvioHorizontalMouseWheelScroll(
@@ -142,7 +163,9 @@ internal fun Modifier.nuvioHorizontalMouseWheelScroll(
     enabled: Boolean = true,
     reverseScrolling: Boolean = false,
 ): Modifier {
+    // macOS already smooths and momentum-scrolls trackpad input; Compose's native scrolling follows it 1:1.
     if (!isDesktop || !enabled) return this
+    if (isMacOs) return macHorizontalWheelReport()
     return composed {
         val active = LocalScreenActive.current
         val scope = rememberCoroutineScope()
