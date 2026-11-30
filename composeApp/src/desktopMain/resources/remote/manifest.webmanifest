@@ -1,7 +1,7 @@
 {
-  "name": "NuvioCodeineXO Remote",
-  "short_name": "NuvioCodeineXO Remote",
-  "description": "Control NuvioCodeineXO on your PC from your phone.",
+  "name": "Nightreel Remote",
+  "short_name": "Nightreel Remote",
+  "description": "Control Nightreel on your PC from your phone.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

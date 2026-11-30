@@ -443,14 +443,14 @@ private fun WelcomeStepContent(
         }.collectAsStateWithLifecycle()
         Image(
             painter = painterResource(iconState.selected.transparentPreviewResource),
-            contentDescription = "NuvioCodeineXO logo",
+            contentDescription = "Nightreel logo",
             modifier = Modifier.size(112.dp),
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "Welcome to NuvioCodeineXO",
+            text = "Welcome to Nightreel",
             style = MaterialTheme.typography.headlineLarge,
             color = tokens.colors.textPrimary,
             fontWeight = FontWeight.Bold,
