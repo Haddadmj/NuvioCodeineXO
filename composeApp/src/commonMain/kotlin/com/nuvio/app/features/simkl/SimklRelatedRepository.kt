@@ -1,5 +1,7 @@
 package com.nuvio.app.features.simkl
 
+import com.nuvio.app.core.network.ApiEndpoint
+
 import com.nuvio.app.core.storage.BoundedCacheMap
 import co.touchlab.kermit.Logger
 import com.nuvio.app.features.home.MetaPreview
@@ -191,8 +193,8 @@ object SimklRelatedRepository {
 
 private fun simklFanartUrl(path: String?): String? = path?.trim()?.trim('/')
     ?.takeIf(String::isNotBlank)
-    ?.let { "https://wsrv.nl/?url=https://simkl.in/fanart/${it}_w.webp&q=90" }
+    ?.let { "${ApiEndpoint.ImageProxy.value}?url=https://simkl.in/fanart/${it}_w.webp&q=90" }
 
 private fun simklPosterLandscapeUrl(path: String?): String? = path?.trim()?.trim('/')
     ?.takeIf(String::isNotBlank)
-    ?.let { "https://wsrv.nl/?url=https://simkl.in/posters/${it}_w.webp&q=90" }
+    ?.let { "${ApiEndpoint.ImageProxy.value}?url=https://simkl.in/posters/${it}_w.webp&q=90" }

@@ -57,7 +57,7 @@ object DesktopDebugLog {
     val logDir: Path by lazy {
         val appData = System.getenv("APPDATA")?.takeIf { it.isNotBlank() }
         (appData?.let(Paths::get) ?: Paths.get(System.getProperty("user.home"), "AppData", "Roaming"))
-            .resolve("NuvioCodeineXO")
+            .resolve("Nightreel")
             .resolve("logs")
     }
 
@@ -208,7 +208,7 @@ object DesktopDebugLog {
     private fun writeHeader(): List<String> {
         val runtime = Runtime.getRuntime()
         return listOf(
-            "===== NuvioCodeineXO debug log =====",
+            "===== Nightreel debug log =====",
             "Started: ${LocalDateTime.now()}",
             "App: ${AppVersionConfig.DESKTOP_VERSION_NAME} (${AppVersionConfig.DESKTOP_VERSION_CODE})",
             "OS: ${System.getProperty("os.name")} ${System.getProperty("os.version")} (${System.getProperty("os.arch")})",

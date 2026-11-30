@@ -1,5 +1,7 @@
 package com.nuvio.app.features.anime
 
+import com.nuvio.app.core.network.ApiEndpoint
+
 import com.nuvio.app.core.storage.BoundedCacheMap
 import co.touchlab.kermit.Logger
 import com.nuvio.app.features.addons.httpGetTextWithHeaders
@@ -43,8 +45,8 @@ object AnimeFillerRepository {
     val episodeMarkers: StateFlow<Map<String, Map<String, Boolean>>> = _episodeMarkers.asStateFlow()
     private val diskMarkerCache = BoundedCacheMap<String, Map<String, Boolean>>(128)
 
-    private const val AFL_BASE_URL = "https://www.animefillerlist.com"
-    private const val JIKAN_BASE_URL = "https://api.jikan.moe/v4"
+    private val AFL_BASE_URL: String get() = ApiEndpoint.AnimeFillerList.value
+    private val JIKAN_BASE_URL: String get() = ApiEndpoint.Jikan.value
     private const val HTTP_TIMEOUT_MS = 5_000L
 
     private val USER_AGENT_HEADERS = mapOf(

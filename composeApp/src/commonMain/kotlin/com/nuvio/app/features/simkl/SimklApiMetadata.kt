@@ -1,5 +1,7 @@
 package com.nuvio.app.features.simkl
 
+import com.nuvio.app.core.network.ApiEndpoint
+
 import com.nuvio.app.core.build.AppVersionConfig
 import io.ktor.http.encodeURLParameter
 
@@ -18,7 +20,7 @@ internal fun buildSimklApiUrl(
     }
     val parameters = linkedMapOf<String, String>().apply {
         putAll(query)
-        put("client_id", SimklConfig.CLIENT_ID)
+        put("client_id", ApiEndpoint.SimklClientId.value)
         put("app-name", SimklConfig.APP_NAME)
         put("app-version", simklAppVersion)
     }

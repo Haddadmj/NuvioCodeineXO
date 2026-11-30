@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player.skip
 
+import com.nuvio.app.core.network.ApiEndpoint
+
 import com.nuvio.app.features.addons.httpGetText
 import com.nuvio.app.features.simkl.SIMKL_API_BASE_URL
 import com.nuvio.app.features.simkl.SimklConfig
@@ -39,7 +41,7 @@ internal object SimklIdResolver {
     private val animeSeasonCache = HashMap<String, List<AnimeSeasonEntry>>()
 
     private fun commonParams(): String {
-        val clientId = SimklConfig.CLIENT_ID
+        val clientId = ApiEndpoint.SimklClientId.value
         val appName = SimklConfig.APP_NAME
         return "client_id=$clientId&app-name=$appName&app-version=1.0"
     }
@@ -47,7 +49,7 @@ internal object SimklIdResolver {
     suspend fun resolveIds(source: String, id: String, contentTypeHint: String? = null): ResolvedIds? {
         val cacheKey = if (contentTypeHint != null) "$source:$id:$contentTypeHint" else "$source:$id"
         idsCache[cacheKey]?.let { return it }
-        if (SimklConfig.CLIENT_ID.isBlank()) return null
+        if (ApiEndpoint.SimklClientId.value.isBlank()) return null
 
         return try {
             val typeParam = when (contentTypeHint?.lowercase()) {
@@ -115,7 +117,7 @@ internal object SimklIdResolver {
 
     suspend fun getEpisodeMapping(simklId: Long, type: String = "anime"): List<EpisodeMapping> {
         episodeCache[simklId]?.let { return it }
-        if (SimklConfig.CLIENT_ID.isBlank()) return emptyList()
+        if (ApiEndpoint.SimklClientId.value.isBlank()) return emptyList()
 
         return try {
             val text = httpGetText("$SIMKL_API_BASE_URL/$type/episodes/$simklId?${commonParams()}")

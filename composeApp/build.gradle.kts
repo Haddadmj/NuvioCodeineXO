@@ -1472,7 +1472,7 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage)
-            packageName = "NuvioCodeineXO"
+            packageName = "Nightreel"
             packageVersion = desktopReleasePackageVersion
             vendor = "codeineXO"
             if (isMacHost) {
@@ -1490,7 +1490,7 @@ compose.desktop {
                 "jdk.unsupported",
             )
             macOS {
-                bundleID = "com.nuvio.media.desktop"
+                bundleID = "com.nightreel.desktop"
                 iconFile.set(project.file("src/desktopMain/resources/icons/nuvio-app-icon-transparent.icns"))
                 infoPlist {
                     extraKeysRawXml = """
@@ -1498,7 +1498,7 @@ compose.desktop {
                         <array>
                             <dict>
                                 <key>CFBundleURLName</key>
-                                <string>com.nuvio.media.desktop</string>
+                                <string>com.nightreel.desktop</string>
                                 <key>CFBundleURLSchemes</key>
                                 <array>
                                     <string>nuvio</string>
@@ -1600,8 +1600,8 @@ fun publishWindowsExeOutput(release: Boolean) {
 
     val distributionName = if (release) "main-release" else "main"
     val outputDir = layout.buildDirectory.dir("compose/binaries/$distributionName/exe").get().asFile
-    val finalExe = outputDir.resolve("NuvioCodeineXO-$desktopReleaseVersionName.exe")
-    val defaultExe = outputDir.resolve("NuvioCodeineXO-$desktopReleasePackageVersion.exe")
+    val finalExe = outputDir.resolve("Nightreel-$desktopReleaseVersionName.exe")
+    val defaultExe = outputDir.resolve("Nightreel-$desktopReleasePackageVersion.exe")
     val sourceExe = defaultExe.takeIf { it.exists() }
         ?: finalExe.takeIf { it.exists() }
         ?: error("Expected Windows EXE output in ${outputDir.absolutePath}")
@@ -1715,7 +1715,7 @@ if (isWindowsHost) {
         notCompatibleWithConfigurationCache("Windows Inno Setup installer publication uses script file operations.")
         val installerScript = layout.projectDirectory.file("src/desktopMain/installer/installer.iss").asFile
         val iconFile = layout.projectDirectory.file("src/desktopMain/resources/icons/nuvio-app-icon-transparent.ico").asFile
-        val distDir = layout.buildDirectory.dir("compose/binaries/main-release/app/NuvioCodeineXO").get().asFile
+        val distDir = layout.buildDirectory.dir("compose/binaries/main-release/app/Nightreel").get().asFile
         val outputDir = layout.buildDirectory.dir("compose/binaries/main-release/exe").get().asFile
 
         inputs.file(installerScript)
@@ -1732,7 +1732,7 @@ if (isWindowsHost) {
                 "/DAppVersion=$desktopReleaseVersionName",
                 "/DAppSourceDir=${distDir.absolutePath}",
                 "/DOutputDir=${outputDir.absolutePath}",
-                "/DOutputBaseFilename=NuvioCodeineXO-$desktopReleaseVersionName",
+                "/DOutputBaseFilename=Nightreel-$desktopReleaseVersionName",
                 "/DAppIconPath=${iconFile.absolutePath}",
                 installerScript.absolutePath,
             )
@@ -1750,7 +1750,7 @@ if (isWindowsHost) {
         notCompatibleWithConfigurationCache("Windows Inno Setup installer publication uses script file operations.")
         val installerScript = layout.projectDirectory.file("src/desktopMain/installer/installer.iss").asFile
         val iconFile = layout.projectDirectory.file("src/desktopMain/resources/icons/nuvio-app-icon-transparent.ico").asFile
-        val distDir = layout.buildDirectory.dir("compose/binaries/main/app/NuvioCodeineXO").get().asFile
+        val distDir = layout.buildDirectory.dir("compose/binaries/main/app/Nightreel").get().asFile
         val outputDir = layout.buildDirectory.dir("compose/binaries/main/exe").get().asFile
 
         inputs.file(installerScript)
@@ -1767,7 +1767,7 @@ if (isWindowsHost) {
                 "/DAppVersion=$desktopReleaseVersionName",
                 "/DAppSourceDir=${distDir.absolutePath}",
                 "/DOutputDir=${outputDir.absolutePath}",
-                "/DOutputBaseFilename=NuvioCodeineXO-$desktopReleaseVersionName",
+                "/DOutputBaseFilename=Nightreel-$desktopReleaseVersionName",
                 "/DAppIconPath=${iconFile.absolutePath}",
                 installerScript.absolutePath,
             )

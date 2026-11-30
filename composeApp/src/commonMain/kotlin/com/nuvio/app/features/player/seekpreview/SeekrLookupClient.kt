@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player.seekpreview
 
+import com.nuvio.app.core.network.ApiEndpoint
+
 import com.nuvio.app.features.addons.httpRequestRaw
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +22,7 @@ internal sealed interface SeekrLookupResult {
 }
 
 internal object SeekrLookupClient {
-    private const val BASE_URL = "https://api.seekr.tv"
+    private val BASE_URL: String get() = ApiEndpoint.Seekr.value
     private const val MAX_RETRY_AFTER_SEC = 60
     private const val DEFAULT_RETRY_AFTER_SEC = 5
     private const val TRANSIENT_RETRY_DELAY_MS = 3_000L

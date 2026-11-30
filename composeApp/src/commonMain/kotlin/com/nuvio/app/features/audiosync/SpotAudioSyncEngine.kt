@@ -1,5 +1,7 @@
 package com.nuvio.app.features.audiosync
 
+import com.nuvio.app.core.network.ApiEndpoint
+
 import com.nuvio.app.features.audiosync.asr.AsrLock
 import com.nuvio.app.features.audiosync.asr.AsrSyncEngine
 import com.nuvio.app.features.audiosync.asr.ReferenceSubtitle
@@ -866,7 +868,7 @@ internal class SpotAudioSyncEngine(
         private const val MIN_SAMPLED_FILM_MS = 20 * 60_000L
         private const val RESUME_THRESHOLD_MS = 10 * 60_000L
         private const val NOTIFY_CHANGE_MS = 1_000L
-        private const val OPEN_SUBTITLES_FALLBACK = "https://opensubtitles-v3.strem.io"
+        private val OPEN_SUBTITLES_FALLBACK: String get() = ApiEndpoint.OpenSubtitles.value
         private val UNKNOWN_LANGUAGES = setOf("und", "mul", "zxx", "mis", "unknown")
         private val englishStopWords = setOf(
             "the", "and", "you", "to", "is", "it", "that", "of", "what", "this", "don't", "we", "your", "are", "have",

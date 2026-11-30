@@ -43,6 +43,7 @@ internal enum class CodeineXOSection(
     Subtitles(Res.string.settings_playback_section_subtitle_rendering, null),
     Discord(Res.string.settings_advanced_section_discord, null),
     Downloads(Res.string.compose_settings_root_downloads_title, null),
+    ApiEndpoints(Res.string.xo_section_api_endpoints, null),
     DebugLogging(Res.string.debug_log_section, null),
 }
 
@@ -51,7 +52,8 @@ internal val CodeineXOSection.isVisible: Boolean
         CodeineXOSection.Navigation,
         CodeineXOSection.Video,
         CodeineXOSection.Audio,
-        CodeineXOSection.Downloads -> isDesktop
+        CodeineXOSection.Downloads,
+        CodeineXOSection.ApiEndpoints -> isDesktop
         CodeineXOSection.PlaybackEngine -> isWindows
         CodeineXOSection.P2p -> P2pSettingsRepository.isVisible
         CodeineXOSection.Discord -> isDesktop && DiscordRichPresenceRepository.isSupported
@@ -95,6 +97,7 @@ private fun CodeineXOSectionContent(section: CodeineXOSection, isTablet: Boolean
         CodeineXOSection.Subtitles -> SubtitlesSection(isTablet)
         CodeineXOSection.Discord -> DiscordSection(isTablet)
         CodeineXOSection.Downloads -> DownloadLocationSettings(isTablet)
+        CodeineXOSection.ApiEndpoints -> ApiEndpointsSection(isTablet)
         CodeineXOSection.DebugLogging -> Unit
     }
 }

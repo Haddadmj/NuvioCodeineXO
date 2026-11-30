@@ -53,7 +53,7 @@ internal enum class CodeineXOFolder(
     System(
         SettingsPage.XoSystem,
         Res.string.xo_folder_system_description,
-        listOf(CodeineXOSection.Downloads, CodeineXOSection.DebugLogging),
+        listOf(CodeineXOSection.Downloads, CodeineXOSection.ApiEndpoints, CodeineXOSection.DebugLogging),
     ),
 }
 

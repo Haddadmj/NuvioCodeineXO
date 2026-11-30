@@ -1,5 +1,7 @@
 package com.nuvio.app.features.trakt
 
+import com.nuvio.app.core.network.ApiEndpoint
+
 import co.touchlab.kermit.Logger
 import com.nuvio.app.features.addons.httpGetTextWithHeaders
 import com.nuvio.app.features.addons.httpPostJsonWithHeaders
@@ -122,7 +124,7 @@ object TraktAuthRepository : TrackingAuthProvider {
     }
 
     fun hasRequiredCredentials(): Boolean =
-        TraktConfig.CLIENT_ID.isNotBlank() && TraktConfig.CLIENT_SECRET.isNotBlank()
+        ApiEndpoint.TraktClientId.value.isNotBlank() && ApiEndpoint.TraktClientSecret.value.isNotBlank()
 
     fun onConnectRequested(profileId: Int = ProfileRepository.activeProfileId): String? {
         ensureLoaded(profileId)
@@ -211,7 +213,7 @@ object TraktAuthRepository : TrackingAuthProvider {
 
         return mapOf(
             "trakt-api-version" to API_VERSION,
-            "trakt-api-key" to TraktConfig.CLIENT_ID,
+            "trakt-api-key" to ApiEndpoint.TraktClientId.value,
             "Authorization" to "Bearer $accessToken",
         )
     }
@@ -280,7 +282,7 @@ object TraktAuthRepository : TrackingAuthProvider {
 
     private suspend fun requestDeviceAuthorization(profileId: Int, generation: Long) {
         val body = json.encodeToString(
-            TraktDeviceCodeRequest(clientId = TraktConfig.CLIENT_ID),
+            TraktDeviceCodeRequest(clientId = ApiEndpoint.TraktClientId.value),
         )
         val response = runCatching {
             postTraktJson<TraktDeviceCodeResponse>(
@@ -453,8 +455,8 @@ object TraktAuthRepository : TrackingAuthProvider {
         val body = json.encodeToString(
             TraktDeviceTokenRequest(
                 code = deviceCode,
-                clientId = TraktConfig.CLIENT_ID,
-                clientSecret = TraktConfig.CLIENT_SECRET,
+                clientId = ApiEndpoint.TraktClientId.value,
+                clientSecret = ApiEndpoint.TraktClientSecret.value,
             ),
         )
         val response = postTraktJson<TraktTokenResponse>(
@@ -548,8 +550,8 @@ object TraktAuthRepository : TrackingAuthProvider {
         val body = json.encodeToString(
             TraktAuthorizationCodeRequest(
                 code = code,
-                clientId = TraktConfig.CLIENT_ID,
-                clientSecret = TraktConfig.CLIENT_SECRET,
+                clientId = ApiEndpoint.TraktClientId.value,
+                clientSecret = ApiEndpoint.TraktClientSecret.value,
                 redirectUri = TraktConfig.REDIRECT_URI,
             ),
         )
@@ -617,8 +619,8 @@ object TraktAuthRepository : TrackingAuthProvider {
             val body = json.encodeToString(
                 TraktRevokeRequest(
                     token = token,
-                    clientId = TraktConfig.CLIENT_ID,
-                    clientSecret = TraktConfig.CLIENT_SECRET,
+                    clientId = ApiEndpoint.TraktClientId.value,
+                    clientSecret = ApiEndpoint.TraktClientSecret.value,
                 ),
             )
             runCatching {
@@ -657,8 +659,8 @@ object TraktAuthRepository : TrackingAuthProvider {
         val body = json.encodeToString(
             TraktRefreshTokenRequest(
                 refreshToken = refreshToken,
-                clientId = TraktConfig.CLIENT_ID,
-                clientSecret = TraktConfig.CLIENT_SECRET,
+                clientId = ApiEndpoint.TraktClientId.value,
+                clientSecret = ApiEndpoint.TraktClientSecret.value,
                 redirectUri = TraktConfig.REDIRECT_URI,
             ),
         )
@@ -797,7 +799,7 @@ object TraktAuthRepository : TrackingAuthProvider {
 
     private fun buildAuthorizationUrl(state: String): String {
         val responseType = "code"
-        val encodedClientId = TraktConfig.CLIENT_ID.encodeURLParameter()
+        val encodedClientId = ApiEndpoint.TraktClientId.value.encodeURLParameter()
         val encodedRedirectUri = TraktConfig.REDIRECT_URI.encodeURLParameter()
         val encodedState = state.encodeURLParameter()
         return "$AUTHORIZE_URL?response_type=$responseType&client_id=$encodedClientId&redirect_uri=$encodedRedirectUri&state=$encodedState"

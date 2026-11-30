@@ -1,5 +1,7 @@
 package com.nuvio.app.features.mdblist
 
+import com.nuvio.app.core.network.ApiEndpoint
+
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -8,7 +10,7 @@ import kotlinx.serialization.json.contentOrNull
 data class MdbListConfiguration(
     val clientId: String,
     val appVersion: String,
-    val baseUrl: String = "https://api.mdblist.com"
+    val baseUrl: String = ApiEndpoint.MdbList.value
 )
 
 enum class MdbListHttpMethod { GET, POST, PUT, DELETE }

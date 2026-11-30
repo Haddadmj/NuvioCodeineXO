@@ -1,5 +1,7 @@
 package com.nuvio.app.features.details
 
+import com.nuvio.app.core.network.ApiEndpoint
+
 import co.touchlab.kermit.Logger
 import com.nuvio.app.features.addons.httpRequestRaw
 import kotlinx.serialization.SerialName
@@ -10,7 +12,7 @@ import kotlinx.serialization.json.Json
 internal object SeriesGraphApi {
     suspend fun getSeasonRatings(tmdbId: Int): List<SeriesGraphSeasonRatingsDto> =
         requestSeasonRatings(
-            baseUrl = ImdbEpisodeRatingsConfig.IMDB_RATINGS_API_BASE_URL,
+            baseUrl = ApiEndpoint.ImdbRatings.value,
             showId = tmdbId.toString(),
         )
 }
@@ -18,7 +20,7 @@ internal object SeriesGraphApi {
 internal object ImdbTapframeApi {
     suspend fun getSeasonRatings(imdbId: String): List<SeriesGraphSeasonRatingsDto> =
         requestSeasonRatings(
-            baseUrl = ImdbEpisodeRatingsConfig.IMDB_TAPFRAME_API_BASE_URL,
+            baseUrl = ApiEndpoint.ImdbTapframe.value,
             showId = imdbId,
         )
 }

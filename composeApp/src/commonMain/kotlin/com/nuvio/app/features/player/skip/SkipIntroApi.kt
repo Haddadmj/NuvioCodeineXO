@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player.skip
 
+import com.nuvio.app.core.network.ApiEndpoint
+
 import com.nuvio.app.features.addons.httpGetText
 import com.nuvio.app.features.addons.httpPostJsonWithHeaders
 import kotlinx.serialization.json.Json
@@ -9,13 +11,13 @@ internal object SkipIntroApi {
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
-    private const val ANISKIP_BASE = "https://api.aniskip.com/v2/"
-    private const val ANIMESKIP_BASE = "https://api.anime-skip.com/"
+    private val ANISKIP_BASE: String get() = ApiEndpoint.AniSkip.value
+    private val ANIMESKIP_BASE: String get() = ApiEndpoint.AnimeSkip.value
 
     // --- IntroDb ---
 
     suspend fun getIntroDbMovieSegments(imdbId: String): IntroDbSegmentsResponse? {
-        val baseUrl = IntroDbConfig.URL.trimEnd('/')
+        val baseUrl = ApiEndpoint.IntroDb.value.trimEnd('/')
         if (baseUrl.isBlank()) return null
         return try {
             val text = httpGetText(introDbMovieSegmentsUrl(baseUrl, imdbId))
@@ -32,7 +34,7 @@ internal object SkipIntroApi {
         season: Int,
         episode: Int,
     ): IntroDbSegmentsResponse? {
-        val baseUrl = IntroDbConfig.URL.trimEnd('/')
+        val baseUrl = ApiEndpoint.IntroDb.value.trimEnd('/')
         if (baseUrl.isBlank()) return null
         val url = "$baseUrl/segments?imdb_id=$imdbId&season=$season&episode=$episode"
         return try {
@@ -47,7 +49,7 @@ internal object SkipIntroApi {
         apiKey: String,
         request: SubmitIntroRequest,
     ): Boolean {
-        val baseUrl = IntroDbConfig.URL.trimEnd('/')
+        val baseUrl = ApiEndpoint.IntroDb.value.trimEnd('/')
         if (baseUrl.isBlank() || apiKey.isBlank()) return false
         val url = "$baseUrl/submit"
         val body = json.encodeToString(SubmitIntroRequest.serializer(), request)
@@ -69,7 +71,7 @@ internal object SkipIntroApi {
     }
 
     suspend fun verifyIntroDbApiKey(apiKey: String): Boolean {
-        val baseUrl = IntroDbConfig.URL.trimEnd('/')
+        val baseUrl = ApiEndpoint.IntroDb.value.trimEnd('/')
         if (baseUrl.isBlank() || apiKey.isBlank()) return false
         val url = "$baseUrl/submit"
         val headers = mapOf(

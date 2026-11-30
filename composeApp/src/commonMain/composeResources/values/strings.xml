@@ -2896,4 +2896,6 @@
     <string name="window_menu_window">Window</string>
     <string name="window_menu_close">Close Window</string>
     <string name="window_menu_minimize">Minimize</string>
+    <string name="xo_section_api_endpoints">API Endpoints</string>
+    <string name="xo_api_endpoints_description">Change the address or app credentials of every online service Nuvio talks to. Empty means the built-in default.</string>
 </resources>

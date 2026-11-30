@@ -1,5 +1,7 @@
 package com.nuvio.app.features.simkl
 
+import com.nuvio.app.core.network.ApiEndpoint
+
 import com.nuvio.app.features.tracking.TrackingCatalogReference
 import com.nuvio.app.features.tracking.TrackingEpisode
 import com.nuvio.app.features.tracking.TrackingExternalIds
@@ -355,7 +357,7 @@ internal fun simklPosterUrl(path: String?): String? =
         ?.trim()
         ?.trim('/')
         ?.takeIf(String::isNotBlank)
-        ?.let { normalized -> "https://wsrv.nl/?url=https://simkl.in/posters/${normalized}_m.webp&q=90" }
+        ?.let { normalized -> "${ApiEndpoint.ImageProxy.value}?url=https://simkl.in/posters/${normalized}_m.webp&q=90" }
 
 internal fun SimklLibraryEntry.resolvedPosterUrl(): String? =
     simklPosterUrl(media?.poster) ?: localPosterUrl?.trim()?.takeIf(String::isNotBlank)

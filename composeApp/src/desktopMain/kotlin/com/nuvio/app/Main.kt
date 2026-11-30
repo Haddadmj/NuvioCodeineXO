@@ -82,6 +82,11 @@ fun main(args: Array<String>) {
         enabled = keyboardNavigationStore.getBoolean("enabled") ?: true,
         save = { keyboardNavigationStore.putBoolean("enabled", it) },
     )
+    val apiEndpointsStore = com.nuvio.app.core.storage.DesktopStorage.store("nuvio_api_endpoints")
+    com.nuvio.app.core.network.ApiEndpoints.initialize(
+        load = apiEndpointsStore::getString,
+        save = apiEndpointsStore::putString,
+    )
     val playerShortcutStore = com.nuvio.app.core.storage.DesktopStorage.store("nuvio_player_shortcuts")
     com.nuvio.app.features.player.shortcuts.PlayerShortcutSettings.initialize(
         load = playerShortcutStore::getString,
@@ -173,7 +178,7 @@ fun main(args: Array<String>) {
 
         SwingWindow(
             onCloseRequest = closeApplication,
-            title = if (smokePlayerUrl == null) "NuvioCodeineXO" else "NuvioCodeineXO Player Smoke",
+            title = if (smokePlayerUrl == null) "Nightreel" else "Nightreel Player Smoke",
             state = windowState,
             icon = painterResource(appIconState.selected.transparentPreviewResource),
             init = ::configureMacosWindowBeforePeer,

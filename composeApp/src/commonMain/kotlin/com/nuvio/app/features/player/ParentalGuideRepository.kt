@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.network.ApiEndpoint
+
 import com.nuvio.app.core.storage.BoundedCacheMap
 import co.touchlab.kermit.Logger
 import com.nuvio.app.features.addons.httpRequestRaw
@@ -9,7 +11,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-private const val PARENTAL_GUIDE_BASE_URL = "https://api.tiffara.com"
+private val PARENTAL_GUIDE_BASE_URL: String get() = ApiEndpoint.ParentalGuide.value
 private val imdbIdPattern = Regex("tt\\d+")
 
 data class ParentalGuideResult(

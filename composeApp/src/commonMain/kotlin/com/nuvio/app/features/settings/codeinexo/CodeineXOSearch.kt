@@ -131,6 +131,9 @@ internal val CodeineXOSection.searchRows: List<CodeineXOSearchRow>
             row("xo-download-location", Res.string.downloads_choose_directory),
             row("xo-download-location-default", Res.string.downloads_location_default),
         )
+        CodeineXOSection.ApiEndpoints -> listOf(
+            row("xo-api-endpoints", Res.string.xo_section_api_endpoints, Res.string.xo_api_endpoints_description, desktopOnly),
+        )
         CodeineXOSection.DebugLogging -> listOf(
             row("xo-debug-log", Res.string.debug_log_enabled),
             row("xo-debug-log-redact", Res.string.debug_log_redact),

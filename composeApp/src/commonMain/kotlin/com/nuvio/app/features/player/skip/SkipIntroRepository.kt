@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player.skip
 
+import com.nuvio.app.core.network.ApiEndpoint
+
 import com.nuvio.app.core.storage.BoundedCacheMap
 import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.tmdb.TmdbService
@@ -13,7 +15,7 @@ object SkipIntroRepository {
     private const val NO_ID = "__none__"
 
     private val introDbConfigured: Boolean
-        get() = IntroDbConfig.URL.isNotBlank()
+        get() = ApiEndpoint.IntroDb.value.isNotBlank()
 
     suspend fun getMovieSkipIntervals(
         contentId: String?,

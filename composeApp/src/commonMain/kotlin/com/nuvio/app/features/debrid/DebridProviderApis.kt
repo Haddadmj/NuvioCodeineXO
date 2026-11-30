@@ -1,5 +1,7 @@
 package com.nuvio.app.features.debrid
 
+import com.nuvio.app.core.network.ApiEndpoint
+
 import com.nuvio.app.features.streams.StreamClientResolve
 import com.nuvio.app.features.streams.StreamItem
 import kotlinx.coroutines.CancellationException
@@ -139,7 +141,7 @@ private class TorboxDebridProviderApi(
 
 internal class PremiumizeDebridProviderApi(
     private val fileSelector: PremiumizeDirectDownloadFileSelector = PremiumizeDirectDownloadFileSelector(),
-    private val clientIdProvider: () -> String = { PremiumizeConfig.CLIENT_ID },
+    private val clientIdProvider: () -> String = { ApiEndpoint.PremiumizeClientId.value },
 ) : DebridProviderApi {
     override val provider: DebridProvider = DebridProviders.Premiumize
 

@@ -1,5 +1,7 @@
 package com.nuvio.app.features.discordrpc
 
+import com.nuvio.app.core.network.ApiEndpoint
+
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.ui.AppPresenceState
 import com.nuvio.app.core.ui.PresenceSnapshot
@@ -41,12 +43,12 @@ private const val ActivityTypeWatching = 3
 internal object DiscordPresenceManager {
     private val log = Logger.withTag("DiscordPresenceManager")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val client = DiscordIpcClient(DiscordConfig.CLIENT_ID)
+    private val client = DiscordIpcClient(ApiEndpoint.DiscordClientId.value)
     private var syncJob: Job? = null
     private var lastActivity: DiscordActivity? = null
 
     fun start() {
-        if (DiscordConfig.CLIENT_ID.isBlank()) return
+        if (ApiEndpoint.DiscordClientId.value.isBlank()) return
         DiscordRichPresenceRepository.ensureLoaded()
         scope.launch {
             DiscordRichPresenceRepository.enabled.collectLatest { enabled ->
@@ -112,7 +114,7 @@ internal object DiscordPresenceManager {
     }
 }
 
-private const val AppActivityName = "NuvioCodeineXO"
+private const val AppActivityName = "Nightreel"
 private const val StatusDisplayTypeDetails = 2
 private const val ForkDownloadUrl = "https://github.com/codeineXO/NuvioCodeineXO"
 private const val DefaultAppIconUrl =
@@ -177,7 +179,7 @@ internal fun formatDiscordPosterAsset(url: String?, fullPosterEnabled: Boolean):
     }
     return runCatching {
         val encoded = java.net.URLEncoder.encode(trimmed, "UTF-8")
-        "https://wsrv.nl/?url=$encoded&w=$ProxyContainWidth&h=$ProxyContainHeight&fit=contain&cbg=transparent&output=png"
+        "${ApiEndpoint.ImageProxy.value}?url=$encoded&w=$ProxyContainWidth&h=$ProxyContainHeight&fit=contain&cbg=transparent&output=png"
     }.getOrDefault(trimmed)
 }
 
@@ -189,7 +191,7 @@ internal fun createIdleActivity(activityType: DiscordActivityType = DiscordActiv
     return DiscordActivity(
         type = if (isWatching) ActivityTypeWatching else ActivityTypeGame,
         name = AppActivityName,
-        details = "Exploring NuvioCodeineXO",
+        details = "Exploring Nightreel",
         state = "In Menus",
         statusDisplayType = StatusDisplayTypeDetails,
         timestamps = DiscordActivityTimestamps(start = sessionStartSecs),
@@ -240,8 +242,8 @@ internal fun PresenceSnapshot.toDiscordActivity(
 ): DiscordActivity = when (this) {
     is PresenceSnapshot.Tab -> {
         val (tabDetails, tabState) = when (tab) {
-            com.nuvio.app.AppScreenTab.Settings -> "Tweaking NuvioCodeineXO" to "In Settings"
-            else -> "Exploring NuvioCodeineXO" to "Exploring Content"
+            com.nuvio.app.AppScreenTab.Settings -> "Tweaking Nightreel" to "In Settings"
+            else -> "Exploring Nightreel" to "Exploring Content"
         }
         val isWatching = activityType == DiscordActivityType.WATCHING
         DiscordActivity(

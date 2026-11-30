@@ -1,5 +1,7 @@
 package com.nuvio.app.features.updater
 
+import com.nuvio.app.core.network.ApiEndpoint
+
 import com.nuvio.app.core.build.AppVersionConfig
 import com.nuvio.app.core.storage.DesktopStorage
 import kotlinx.coroutines.CancellationException
@@ -55,14 +57,15 @@ actual object AppUpdaterPlatform {
     // access to /app and the manifest grants no talk-name for the host Flatpak
     // service, so the update belongs to the user's store, not to this dialog.
     actual val isSupported: Boolean
-        get() = currentOs != DesktopUpdaterOs.UNKNOWN && linuxInstallMethod != LinuxInstallMethod.FLATPAK
+        get() = currentOs != DesktopUpdaterOs.UNKNOWN && linuxInstallMethod != LinuxInstallMethod.FLATPAK &&
+            ApiEndpoint.UpdateRepo.value.isNotBlank()
 
-    actual val releaseSource: AppUpdateReleaseSource = AppUpdateReleaseSource(
-        owner = "codeineXO",
-        repo = "NuvioCodeineXO",
+    actual val releaseSource: AppUpdateReleaseSource get() = AppUpdateReleaseSource(
+        owner = ApiEndpoint.UpdateRepo.value.substringBefore('/'),
+        repo = ApiEndpoint.UpdateRepo.value.substringAfter('/'),
         channelBranch = null,
         includePrereleases = true,
-        userAgent = "NuvioCodeineXO",
+        userAgent = "Nightreel",
     )
 
     actual val assetSelector: AppUpdateAssetSelector

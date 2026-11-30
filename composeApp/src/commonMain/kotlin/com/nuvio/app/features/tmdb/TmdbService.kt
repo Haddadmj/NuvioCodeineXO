@@ -1,5 +1,7 @@
 package com.nuvio.app.features.tmdb
 
+import com.nuvio.app.core.network.ApiEndpoint
+
 import co.touchlab.kermit.Logger
 import com.nuvio.app.features.addons.httpGetText
 import kotlinx.coroutines.sync.Mutex
@@ -162,7 +164,7 @@ internal fun buildTmdbUrl(
         }
     }
     return buildString {
-        append("https://api.themoviedb.org/3/")
+        append(ApiEndpoint.Tmdb.value)
         append(endpoint.removePrefix("/"))
         if (params.isNotEmpty()) {
             append("?")
