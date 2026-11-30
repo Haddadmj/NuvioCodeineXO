@@ -365,8 +365,9 @@ fun AuthScreen(
                     showServerSheet = true
                 },
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 8.dp, top = statusBarTop + 4.dp),
+                    // Top end: on macOS the window's traffic-light buttons cover the top-start corner.
+                    .align(Alignment.TopEnd)
+                    .padding(end = 8.dp, top = statusBarTop + 4.dp),
             )
         }
     }
