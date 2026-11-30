@@ -673,7 +673,7 @@ internal fun settingsSearchEntries(
                 stringResource(Res.string.settings_playback_external_player_description_android),
                 page = SettingsPage.PlaybackPlayer,
             ) else null,
-            if (externalPlayerSupported && isIos) PlaybackSearchRow(
+            if (externalPlayerSupported && (isIos || isDesktop)) PlaybackSearchRow(
                 "external-player-app",
                 stringResource(Res.string.settings_playback_external_player_app),
                 page = SettingsPage.PlaybackPlayer,

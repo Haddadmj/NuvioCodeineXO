@@ -54,7 +54,7 @@ internal fun PlaybackPlayerSettings(
                     isTablet = isTablet,
                     onClick = { showExternalPlayerDialog = true },
                 )
-                if (isIos && settings.externalPlayerEnabled) {
+                if ((isIos || isDesktop) && settings.externalPlayerEnabled) {
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsNavigationRow(
                         title = stringResource(Res.string.settings_playback_external_player_app),

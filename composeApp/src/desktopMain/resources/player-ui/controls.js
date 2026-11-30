@@ -149,6 +149,8 @@ const nextEpisodeExit = document.getElementById("nextEpisodeExit");
 const nextEpisodeExitLabel = document.getElementById("nextEpisodeExitLabel");
 const sourcesButton = document.getElementById("sourcesButton");
 const episodesButton = document.getElementById("episodesButton");
+const externalPlayerButton = document.getElementById("externalPlayerButton");
+const externalPlayerLabel = document.getElementById("externalPlayerLabel");
 const chaptersButton = document.getElementById("chaptersButton");
 const codeineChaptersButton = document.getElementById("codeineChaptersButton");
 const chaptersLabel = document.getElementById("chaptersLabel");
@@ -5223,12 +5225,14 @@ const renderChrome = () => {
   setTextContent(episodesLabel, state.episodesLabel || "Episodes");
   setAttr(timeLabel, "aria-label", timeLabelAria);
   setAttr(timeLabel, "data-tooltip", timeLabelAria);
+  setTextContent(externalPlayerLabel, state.externalPlayerLabel || "External");
   setActionButtonLabel("resize", state.resizeModeLabel || "Fit");
   setActionButtonLabel("speed", state.playbackSpeedLabel || "1x");
   setActionButtonLabel("subtitles", state.subtitlesLabel || "Subs");
   setActionButtonLabel("audio", state.audioLabel || "Audio");
   setActionButtonLabel("sources", state.sourcesLabel || "Sources");
   setActionButtonLabel("episodes", state.episodesLabel || "Episodes");
+  setActionButtonLabel("external", state.externalPlayerLabel || "External");
   if (pipButton) {
     const pipLabel = String(state.pipLabel || "").trim();
     setAttr(pipButton, "aria-label", pipLabel);
@@ -5294,6 +5298,7 @@ const renderChrome = () => {
   const qualityLabelElement = document.getElementById("qualityLabel");
   if (qualityLabelElement) setTextContent(qualityLabelElement, state.qualityPanelTitle || "Quality");
   setVisible(episodesButton, Boolean(state.showEpisodes));
+  setVisible(externalPlayerButton, Boolean(state.showExternalPlayer));
   renderChapterControls();
   syncActionFocusState();
 
