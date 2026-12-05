@@ -71,6 +71,15 @@ internal val PlayerScreenRuntime.secondarySubtitleMenuAddons: List<AddonSubtitle
         return if (active != null && visible.none { it.url == active.url }) listOf(active) + visible else visible
     }
 
+/** True when [language] is the main subtitle's language: the secondary slot must show a different one. */
+internal fun PlayerScreenRuntime.sharesPrimarySubtitleLanguage(language: String?): Boolean {
+    val primary = selectedAddonSubtitle?.language ?: subtitleTracks.firstOrNull { it.index == selectedSubtitleIndex }?.language
+    // Same key the menu groups languages by, so one heading is one language.
+    val primaryKey = subtitleLanguageKey(primary)
+    if (primaryKey == SubtitleImportedLanguageKey || primaryKey == SubtitleUnknownLanguageKey) return false
+    return subtitleLanguageKey(language) == primaryKey
+}
+
 private val PlayerScreenRuntime.secondaryItemKey: String
     get() = "item|${playbackSession.videoId}|${activeSeasonNumber ?: -1}|${activeEpisodeNumber ?: -1}"
 
@@ -110,7 +119,8 @@ internal fun PlayerScreenRuntime.BindSecondarySubtitles() {
         importedSubtitles + addonSubtitles,
     )?.takeUnless { target ->
         target.track?.index == selectedSubtitleIndex ||
-            (target.addon != null && target.addon.url == selectedAddonSubtitle?.url)
+            (target.addon != null && target.addon.url == selectedAddonSubtitle?.url) ||
+            sharesPrimarySubtitleLanguage(target.track?.language ?: target.addon?.language)
     }
     LaunchedEffect(controller, item, activeSourceUrl, preference?.kind, preference?.provider) {
         if (controller != null && preference?.kind == "addon" && target == null) fetchAddonSubtitlesForActiveItem()

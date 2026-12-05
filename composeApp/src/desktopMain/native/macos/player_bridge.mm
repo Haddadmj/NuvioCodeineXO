@@ -17,6 +17,8 @@
 #include <clocale>
 #include <cmath>
 #include <dlfcn.h>
+#include <algorithm>
+#include <map>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -169,6 +171,8 @@ static jstring javaStringFromNSString(JNIEnv *env, NSString *value) {
 - (void)removeExternalSubtitlesAndSelect:(int)trackId;
 - (void)setSubtitleDelayMs:(int)delayMs;
 - (void)setSubtitleVisible:(BOOL)visible;
+- (BOOL)selectSecondarySubtitleTrackId:(int)trackId path:(NSString *)path;
+- (void)setSecondarySubtitleTags:(NSString *)tags box:(NSString *)box fontsDir:(NSString *)fontsDir offset:(int)offset delayMs:(int)delayMs useLibass:(BOOL)useLibass;
 - (void)applySubtitleStyleWithTextColor:(NSString *)textColor
                         backgroundColor:(NSString *)backgroundColor
                             outlineColor:(NSString *)outlineColor
@@ -1164,6 +1168,24 @@ static void setMpvOptionString(mpv_handle *mpv, const char *name, const char *va
     std::atomic_bool _cachedLoading;
     std::atomic_bool _cachedEnded;
     BOOL _hasAppliedSubtitleStyle;
+    // Secondary (dual) subtitle state, ported from the Windows bridge. Main thread only.
+    NSTimer *_secondarySubtitleTimer;
+    long long _secondaryExternalId;
+    BOOL _secondarySubtitleEnabled;
+    BOOL _secondarySubtitleBitmap;
+    BOOL _subtitlesHidden;
+    BOOL _secondaryUseLibass;
+    int _secondarySubtitlePosition;
+    std::string _secondarySubtitleCueText;
+    double _secondarySubtitleCueStart;
+    int _secondarySubtitleReservedPrimaryLines;
+    std::string _secondarySubtitleTags;
+    std::string _secondarySubtitleBox;
+    std::string _secondarySubtitleAppliedBox;
+    std::string _secondarySubtitleFontsDir;
+    int _secondarySubtitleOffset;
+    std::string _secondarySubtitleOverlay;
+    int _secondarySubtitleOverlayWidth;
     BOOL _appliedSubtitleUseLibass;
     NSString *_appliedSubtitleTextColor;
     NSString *_appliedSubtitleBackgroundColor;
@@ -1292,6 +1314,16 @@ static void setMpvOptionString(mpv_handle *mpv, const char *name, const char *va
                                            selector:@selector(syncControls)
                                            userInfo:nil
                                             repeats:YES];
+    _secondaryExternalId = -1;
+    _secondarySubtitlePosition = -1;
+    _secondarySubtitleCueStart = -1.0;
+    _secondarySubtitleOffset = 10;
+    _secondarySubtitleTimer = [NSTimer timerWithTimeInterval:0.033
+                                                      target:self
+                                                    selector:@selector(onSecondarySubtitleTimer)
+                                                    userInfo:nil
+                                                     repeats:YES];
+    [[NSRunLoop mainRunLoop] addTimer:_secondarySubtitleTimer forMode:NSRunLoopCommonModes];
     return self;
 }
 
@@ -2157,6 +2189,8 @@ static void setMpvOptionString(mpv_handle *mpv, const char *name, const char *va
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [_timer invalidate];
     _timer = nil;
+    [_secondarySubtitleTimer invalidate];
+    _secondarySubtitleTimer = nil;
     [_resizeSettleTimer invalidate];
     _resizeSettleTimer = nil;
     [_fullscreenTransitionTimer invalidate];
@@ -2573,6 +2607,12 @@ static void nuvioMpvWakeup(void *ctx) {
 
 - (void)selectSubtitleTrackId:(int)trackId {
     if (!_mpv) return;
+    if (trackId >= 0 && [self int64Property:"secondary-sid" fallback:-1] == trackId) {
+        [self setStringProperty:"secondary-sid" value:@"no"];
+        _secondarySubtitleEnabled = NO;
+        _secondarySubtitleBitmap = NO;
+        [self updateSecondarySubtitleOverlay:"" width:0];
+    }
     if (trackId < 0) {
         [self setStringProperty:"sid" value:@"no"];
         return;
@@ -2609,7 +2649,242 @@ static void nuvioMpvWakeup(void *ctx) {
 
 - (void)setSubtitleVisible:(BOOL)visible {
     if (!_mpv) return;
+    _subtitlesHidden = !visible;
     [self setStringProperty:"sub-visibility" value:visible ? @"yes" : @"no"];
+    [self updateSecondarySubtitleVisibility];
+    if (!visible) [self updateSecondarySubtitleOverlay:"" width:0];
+}
+
+static NSString *const kSecondarySubtitleOverlayId = @"19";
+static const int kSecondarySubtitleMeasurementId = 20;
+
+- (BOOL)trySetStringProperty:(const char *)name value:(NSString *)value {
+    return _mpv && mpv_set_property_string(_mpv, name, (value ?: @"").UTF8String) >= 0;
+}
+
+- (BOOL)tryCommand:(NSArray<NSString *> *)args {
+    if (!_mpv || args.count == 0) return NO;
+    std::vector<const char *> cargs;
+    for (NSString *arg in args) cargs.push_back((arg ?: @"").UTF8String);
+    cargs.push_back(nullptr);
+    return mpv_command(_mpv, cargs.data()) >= 0;
+}
+
+- (std::map<long long, std::string>)subtitleTrackIds {
+    std::map<long long, std::string> tracks;
+    long long count = [self int64Property:"track-list/count" fallback:0];
+    for (long long index = 0; index < count; index++) {
+        if (![[self trackStringAtIndex:index field:@"type"] isEqualToString:@"sub"]) continue;
+        NSString *idKey = [NSString stringWithFormat:@"track-list/%lld/id", index];
+        long long trackId = [self int64Property:idKey.UTF8String fallback:-1];
+        if (trackId >= 0) tracks.emplace(trackId, [self trackStringAtIndex:index field:@"codec"].UTF8String);
+    }
+    return tracks;
+}
+
+- (BOOL)selectSecondarySubtitleTrackId:(int)requestedTrackId path:(NSString *)path {
+    if (!_mpv) return NO;
+    long long trackId = requestedTrackId;
+    const long long previousExternalId = _secondaryExternalId;
+    long long newExternalId = -1;
+    std::string codec;
+    if (path.length > 0) {
+        const auto before = [self subtitleTrackIds];
+        if (![self tryCommand:@[@"sub-add", path, @"auto"]]) return NO;
+        trackId = -1;
+        for (const auto &entry : [self subtitleTrackIds]) {
+            if (before.count(entry.first) == 0) {
+                trackId = entry.first;
+                codec = entry.second;
+                newExternalId = trackId;
+                break;
+            }
+        }
+        if (trackId < 0) return NO;
+    } else if (trackId >= 0) {
+        const auto tracks = [self subtitleTrackIds];
+        const auto found = tracks.find(trackId);
+        if (found == tracks.end()) return NO;
+        codec = found->second;
+    }
+
+    const BOOL selected = trackId < 0
+        ? [self trySetStringProperty:"secondary-sid" value:@"no"]
+        : [self int64Property:"sid" fallback:-1] != trackId &&
+            [self trySetStringProperty:"secondary-sid" value:[NSString stringWithFormat:@"%lld", trackId]];
+    if (!selected) {
+        if (newExternalId >= 0) [self tryCommand:@[@"sub-remove", [NSString stringWithFormat:@"%lld", newExternalId]]];
+        return NO;
+    }
+    if (previousExternalId >= 0) [self tryCommand:@[@"sub-remove", [NSString stringWithFormat:@"%lld", previousExternalId]]];
+    _secondaryExternalId = newExternalId;
+
+    const bool bitmap = codec == "hdmv_pgs_subtitle" || codec == "dvd_subtitle" ||
+        codec == "dvb_subtitle" || codec == "dvb_teletext" || codec == "xsub";
+    _secondarySubtitleEnabled = trackId >= 0 && !bitmap;
+    _secondarySubtitleBitmap = bitmap;
+    _secondarySubtitleCueText.clear();
+    [self updateSecondarySubtitleVisibility];
+    if (!_secondarySubtitleEnabled || _secondaryUseLibass) [self updateSecondarySubtitleOverlay:"" width:0];
+    return YES;
+}
+
+- (void)setSecondarySubtitleTags:(NSString *)tags box:(NSString *)box fontsDir:(NSString *)fontsDir offset:(int)offset delayMs:(int)delayMs useLibass:(BOOL)useLibass {
+    if (!_mpv) return;
+    if (_secondaryUseLibass != useLibass) {
+        _secondaryUseLibass = useLibass;
+        [self setStringProperty:"secondary-sub-ass-override" value:useLibass ? @"scale" : @"strip"];
+        [self updateSecondarySubtitleVisibility];
+        if (useLibass) [self updateSecondarySubtitleOverlay:"" width:0];
+    }
+    std::string dir = (fontsDir ?: @"").UTF8String;
+    if (dir != _secondarySubtitleFontsDir && [self trySetStringProperty:"osd-fonts-dir" value:fontsDir]) {
+        // The overlay's renderer reads this directory when it is created.
+        [self updateSecondarySubtitleOverlay:"" width:0];
+        [self tryCommand:@[@"osd-overlay", [NSString stringWithFormat:@"%d", kSecondarySubtitleMeasurementId], @"none", @""]];
+        _secondarySubtitleFontsDir = dir;
+    }
+    _secondarySubtitleTags = (tags ?: @"").UTF8String;
+    _secondarySubtitleBox = (box ?: @"").UTF8String;
+    _secondarySubtitleOffset = offset;
+    [self setStringProperty:"secondary-sub-delay" value:[NSString stringWithFormat:@"%f", delayMs / 1000.0]];
+}
+
+- (void)onSecondarySubtitleTimer {
+    if (!_mpv || !_secondarySubtitleEnabled || _subtitlesHidden) return;
+    const std::string text = [self stringProperty:"secondary-sub-text" fallback:@""].UTF8String;
+    if (text.empty()) {
+        _secondarySubtitleCueText.clear();
+        [self updateSecondarySubtitleOverlay:"" width:0];
+        return;
+    }
+
+    const double cueStart = [self doubleProperty:"secondary-sub-start" fallback:-1.0];
+    if (text != _secondarySubtitleCueText || cueStart != _secondarySubtitleCueStart) {
+        _secondarySubtitleCueText = text;
+        _secondarySubtitleCueStart = cueStart;
+        _secondarySubtitleReservedPrimaryLines = 0;
+    }
+
+    const std::string primaryText = [self stringProperty:"sub-text" fallback:@""].UTF8String;
+    const int primaryLines = primaryText.empty()
+        ? ([self int64Property:"sid" fallback:-1] >= 0 ? 1 : 0)
+        : 1 + (int)std::count(primaryText.begin(), primaryText.end(), '\n');
+    // Keep the space reserved until the secondary cue ends, even if the primary cue ends first.
+    _secondarySubtitleReservedPrimaryLines = std::max(_secondarySubtitleReservedPrimaryLines, primaryLines);
+    const double primaryPosition = [self doubleProperty:"sub-pos" fallback:100.0];
+    const double primarySize = [self doubleProperty:"sub-font-size" fallback:30.0];
+    const double primaryBottom = 24.0 + (100.0 - primaryPosition) * 7.2;
+    const double secondaryBottom = 24.0 + _secondarySubtitleOffset * 3.6;
+    const double bottom = _secondarySubtitleReservedPrimaryLines == 0 ? secondaryBottom :
+        std::max(secondaryBottom, primaryBottom + _secondarySubtitleReservedPrimaryLines * primarySize * 1.35);
+    const int y = std::clamp((int)(720.0 - bottom - 6.0), 80, 696);
+    if (_secondaryUseLibass) {
+        const int position = (int)(y / 7.2);
+        if (position != _secondarySubtitlePosition &&
+            [self trySetStringProperty:"secondary-sub-pos" value:[NSString stringWithFormat:@"%d", position]]) {
+            _secondarySubtitlePosition = position;
+        }
+        return;
+    }
+    if (_secondarySubtitleTags.empty()) return;
+
+    const double width = [self doubleProperty:"osd-width" fallback:0.0];
+    const double height = [self doubleProperty:"osd-height" fallback:0.0];
+    if (width <= 0.0 || height <= 0.0) return;
+    const int canvasWidth = (int)(720.0 * width / height);
+    std::string ass = "{\\an2\\q0\\pos(" + std::to_string(canvasWidth / 2) + "," +
+        std::to_string(y) + ")" + _secondarySubtitleTags + "}";
+    for (const char ch : text) {
+        switch (ch) {
+            case '\r': break;
+            case '\n': ass += "\\N"; break;
+            case '\\': ass += "\\\xEF\xBB\xBF"; break;
+            case '{': ass += "\\{"; break;
+            case '}': ass += "\\}"; break;
+            default: ass += ch; break;
+        }
+    }
+    [self updateSecondarySubtitleOverlay:ass width:canvasWidth];
+}
+
+- (void)updateSecondarySubtitleVisibility {
+    const BOOL visible = !_subtitlesHidden && (_secondarySubtitleBitmap || (_secondarySubtitleEnabled && _secondaryUseLibass));
+    [self setStringProperty:"secondary-sub-visibility" value:visible ? @"yes" : @"no"];
+}
+
+- (CGRect)measureSecondarySubtitle:(const std::string &)ass width:(int)width {
+    auto stringNode = [](const char *text) {
+        mpv_node node{};
+        node.format = MPV_FORMAT_STRING;
+        node.u.string = const_cast<char *>(text);
+        return node;
+    };
+    auto intNode = [](int64_t value) {
+        mpv_node node{};
+        node.format = MPV_FORMAT_INT64;
+        node.u.int64 = value;
+        return node;
+    };
+    mpv_node yes{};
+    yes.format = MPV_FORMAT_FLAG;
+    yes.u.flag = 1;
+    const char *keys[] = {"name", "id", "format", "data", "res_x", "res_y", "hidden", "compute_bounds"};
+    char *mutableKeys[8];
+    for (int i = 0; i < 8; ++i) mutableKeys[i] = const_cast<char *>(keys[i]);
+    mpv_node values[] = {
+        stringNode("osd-overlay"), intNode(kSecondarySubtitleMeasurementId),
+        stringNode("ass-events"), stringNode(ass.c_str()), intNode(width), intNode(720), yes, yes,
+    };
+    mpv_node_list args{8, values, mutableKeys};
+    mpv_node command{};
+    command.format = MPV_FORMAT_NODE_MAP;
+    command.u.list = &args;
+    mpv_node result{};
+    double x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    if (!_mpv || mpv_command_node(_mpv, &command, &result) < 0) return CGRectZero;
+    if (result.format == MPV_FORMAT_NODE_MAP) {
+        mpv_node_list *list = result.u.list;
+        for (int i = 0; i < list->num; ++i) {
+            const mpv_node &value = list->values[i];
+            if (value.format != MPV_FORMAT_INT64 && value.format != MPV_FORMAT_DOUBLE) continue;
+            const double coordinate = value.format == MPV_FORMAT_INT64 ? (double)value.u.int64 : value.u.double_;
+            const std::string key = list->keys[i];
+            if (key == "x0") x0 = coordinate;
+            if (key == "y0") y0 = coordinate;
+            if (key == "x1") x1 = coordinate;
+            if (key == "y1") y1 = coordinate;
+        }
+    }
+    mpv_free_node_contents(&result);
+    return CGRectMake(x0, y0, x1 - x0, y1 - y0);
+}
+
+- (void)updateSecondarySubtitleOverlay:(const std::string &)ass width:(int)width {
+    if (ass == _secondarySubtitleOverlay && width == _secondarySubtitleOverlayWidth &&
+        _secondarySubtitleAppliedBox == _secondarySubtitleBox) return;
+    std::string output = ass;
+    if (!ass.empty() && !_secondarySubtitleBox.empty()) {
+        const CGRect bounds = [self measureSecondarySubtitle:ass width:width];
+        if (bounds.size.width > 0 && bounds.size.height > 0) {
+            const auto x = std::to_string((long)bounds.origin.x - 5);
+            const auto y = std::to_string((long)bounds.origin.y - 4);
+            const auto w = std::to_string((long)bounds.size.width + 10);
+            const auto h = std::to_string((long)bounds.size.height + 8);
+            output = "{\\an7\\pos(" + x + "," + y + ")\\bord0\\shad0" + _secondarySubtitleBox +
+                "\\p1}m 0 0 l " + w + " 0 " + w + " " + h + " 0 " + h + "{\\p0}\n" + ass;
+        }
+    }
+    const BOOL applied = ass.empty()
+        ? [self tryCommand:@[@"osd-overlay", kSecondarySubtitleOverlayId, @"none", @""]]
+        : [self tryCommand:@[@"osd-overlay", kSecondarySubtitleOverlayId, @"ass-events",
+                             [NSString stringWithUTF8String:output.c_str()] ?: @"",
+                             [NSString stringWithFormat:@"%d", width], @"720"]];
+    if (applied) {
+        _secondarySubtitleOverlay = ass;
+        _secondarySubtitleOverlayWidth = width;
+        _secondarySubtitleAppliedBox = _secondarySubtitleBox;
+    }
 }
 
 - (void)setSubtitleDelayMs:(int)delayMs {
@@ -2785,7 +3060,7 @@ static void nuvioMpvWakeup(void *ctx) {
         BOOL external = [self flagProperty:externalKey.UTF8String fallback:NO];
         if ([type isEqualToString:@"sub"] && external) {
             long long trackId = [self int64Property:idKey.UTF8String fallback:-1];
-            if (trackId >= 0) {
+            if (trackId >= 0 && trackId != _secondaryExternalId) {
                 [self command:@[@"sub-remove", [NSString stringWithFormat:@"%lld", trackId]]];
             }
         }
@@ -2796,6 +3071,8 @@ static void nuvioMpvWakeup(void *ctx) {
     if (!_mpv) return @"[]";
     NSMutableArray<NSDictionary *> *tracks = [NSMutableArray array];
     long long count = [self int64Property:"track-list/count" fallback:0];
+    const BOOL isSub = [wantedType isEqualToString:@"sub"];
+    const long long primarySubtitleId = isSub ? [self int64Property:"sid" fallback:-1] : -1;
     int logicalIndex = 0;
 
     for (long long index = 0; index < count; index++) {
@@ -2806,13 +3083,16 @@ static void nuvioMpvWakeup(void *ctx) {
         }
 
         long long trackId = [self int64Property:[[prefix stringByAppendingString:@"/id"] UTF8String] fallback:logicalIndex + 1];
+        if (isSub && trackId == _secondaryExternalId) continue;
         NSString *title = [self trackStringAtIndex:index field:@"title"];
         NSString *language = [self trackStringAtIndex:index field:@"lang"];
         NSString *codec = [self trackStringAtIndex:index field:@"codec"];
         NSString *decoderDescription = [self trackStringAtIndex:index field:@"decoder-desc"];
         NSString *channels = [self trackStringAtIndex:index field:@"demux-channels"];
         long long channelCount = [self int64Property:[[prefix stringByAppendingString:@"/demux-channel-count"] UTF8String] fallback:0];
-        BOOL selected = [self flagProperty:[[prefix stringByAppendingString:@"/selected"] UTF8String] fallback:NO];
+        // secondary-sid also marks its track selected; the primary list must only show sid.
+        BOOL selected = isSub ? trackId == primarySubtitleId
+            : [self flagProperty:[[prefix stringByAppendingString:@"/selected"] UTF8String] fallback:NO];
         BOOL forced = [self flagProperty:[[prefix stringByAppendingString:@"/forced"] UTF8String] fallback:NO];
         NSString *label = [self formatTrackTitleWithType:type
                                                    index:logicalIndex
@@ -3781,6 +4061,46 @@ Java_com_nuvio_app_features_player_desktop_NativePlayerBridge_selectSubtitleTrac
     MpvWebPlayer *player = (__bridge MpvWebPlayer *)(void *)(intptr_t)handle;
     runOnMainAsync(^{
         [player selectSubtitleTrackId:(int)trackId];
+    });
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_nuvio_app_features_player_desktop_NativePlayerBridge_selectSecondarySubtitle(
+    JNIEnv *env,
+    jobject /* bridge */,
+    jlong handle,
+    jint trackId,
+    jstring path
+) {
+    if (handle == 0) return JNI_FALSE;
+    MpvWebPlayer *player = (__bridge MpvWebPlayer *)(void *)(intptr_t)handle;
+    NSString *value = [NSString stringWithUTF8String:jstringToString(env, path).c_str()] ?: @"";
+    __block BOOL result = NO;
+    runOnMainSync(^{
+        result = [player selectSecondarySubtitleTrackId:(int)trackId path:value];
+    });
+    return result ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_nuvio_app_features_player_desktop_NativePlayerBridge_setSecondarySubtitleStyle(
+    JNIEnv *env,
+    jobject /* bridge */,
+    jlong handle,
+    jstring tags,
+    jstring box,
+    jstring fontsDir,
+    jint offset,
+    jint delayMs,
+    jboolean useLibass
+) {
+    if (handle == 0) return;
+    MpvWebPlayer *player = (__bridge MpvWebPlayer *)(void *)(intptr_t)handle;
+    NSString *t = [NSString stringWithUTF8String:jstringToString(env, tags).c_str()] ?: @"";
+    NSString *b = [NSString stringWithUTF8String:jstringToString(env, box).c_str()] ?: @"";
+    NSString *f = [NSString stringWithUTF8String:jstringToString(env, fontsDir).c_str()] ?: @"";
+    runOnMainAsync(^{
+        [player setSecondarySubtitleTags:t box:b fontsDir:f offset:(int)offset delayMs:(int)delayMs useLibass:useLibass == JNI_TRUE];
     });
 }
 

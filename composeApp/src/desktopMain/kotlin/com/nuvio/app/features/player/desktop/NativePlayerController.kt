@@ -2470,7 +2470,7 @@ internal class NativePlayerController(
     }
 
     override val supportsSecondarySubtitles: Boolean
-        get() = DesktopHostOs.current == DesktopHostOs.WINDOWS
+        get() = DesktopHostOs.current == DesktopHostOs.WINDOWS || DesktopHostOs.current == DesktopHostOs.MACOS
 
     override fun loadSecondarySubtitlePreference(key: String): String? =
         DesktopStorage.store("nuvio_player_track_preferences").getString(ProfileScopedKey.of("secondary_subtitle|$key"))

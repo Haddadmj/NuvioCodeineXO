@@ -2421,10 +2421,12 @@ private fun PlayerScreenRuntime.buildPlayerControlSubtitleSelection(secondary: B
     val autoSync by AutoSyncSyncedSubtitle.status.collectAsState()
     val selectedAddon = if (secondary) secondarySubtitles.active?.addon else selectedAddonSubtitle
     val selectedSubtitleIndex = if (secondary) secondarySubtitles.active?.track?.index ?: -1 else selectedSubtitleIndex
-    val availableTracks = if (secondary) subtitleTracks.filter { it.index != this.selectedSubtitleIndex } else subtitleTracks
+    val availableTracks = if (secondary) {
+        subtitleTracks.filter { it.index != this.selectedSubtitleIndex && !sharesPrimarySubtitleLanguage(it.language) }
+    } else subtitleTracks
     val visibleAddons = if (secondary) secondarySubtitleMenuAddons else visibleAddonSubtitles
     val availableAddons = if (secondary) {
-        visibleAddons.filter { it.url != selectedAddonSubtitle?.url }
+        visibleAddons.filter { it.url != selectedAddonSubtitle?.url && !sharesPrimarySubtitleLanguage(it.language) }
     } else visibleAddons
     // Each slot's chip follows its own subtitle: the primary from the shared AutoSync status,
     // the secondary from its own sync run.

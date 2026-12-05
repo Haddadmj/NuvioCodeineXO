@@ -8,6 +8,7 @@ import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PlayerBuiltInSubtitleSelectionTest {
@@ -52,6 +53,21 @@ class PlayerBuiltInSubtitleSelectionTest {
         assertTrue(runtime.isUserExplicitSubtitleSelection)
         assertEquals(listOf(1), controller.subtitleSelections)
         assertTrue(controller.subtitleUrls.isEmpty())
+    }
+
+    @Test
+    fun secondarySlotTreatsCodesAndNamesOfTheMainLanguageAsTheSameLanguage() {
+        val runtime = runtime(RecordingController())
+        runtime.subtitleTracks = listOf(SubtitleTrack(index = 0, id = "0", label = "Arabic", language = "ara"))
+        runtime.selectedSubtitleIndex = 0
+
+        assertTrue(runtime.sharesPrimarySubtitleLanguage("ar"))
+        assertTrue(runtime.sharesPrimarySubtitleLanguage("Arabic"))
+        assertFalse(runtime.sharesPrimarySubtitleLanguage("en"))
+        assertFalse(runtime.sharesPrimarySubtitleLanguage(SubtitleImportedLanguageKey))
+
+        runtime.selectedSubtitleIndex = -1
+        assertFalse(runtime.sharesPrimarySubtitleLanguage("ar"))
     }
 
     @Test
