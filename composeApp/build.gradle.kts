@@ -1550,6 +1550,17 @@ val prepareLinuxJpackageResources = tasks.register<Sync>("prepareLinuxJpackageRe
     into(layout.buildDirectory.dir("generated/linux-jpackage-resources"))
 }
 
+// Custom DMG window: jpackage picks up Nightreel-background.tiff and Nightreel-dmg-setup.scpt.
+// Compose passes no --resource-dir to the DMG step (it packages an existing --app-image).
+tasks.withType<AbstractJPackageTask>()
+    .matching { it.name.endsWith("Dmg") }
+    .configureEach {
+        val dmgResources = project.file("packaging/macos-dmg")
+        inputs.dir(dmgResources)
+        freeArgs.add("--resource-dir")
+        freeArgs.add(dmgResources.absolutePath)
+    }
+
 tasks.withType<AbstractJPackageTask>()
     .matching { it.name.endsWith("Deb") || it.name.endsWith("Rpm") }
     .configureEach {
