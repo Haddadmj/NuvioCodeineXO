@@ -46,6 +46,7 @@ import com.nuvio.app.features.player.desktop.configureMacosWindowBeforePeer
 import com.nuvio.app.features.player.desktop.installDesktopAppFullscreenShortcuts
 import com.nuvio.app.features.settings.installDesktopAppScaleShortcuts
 import com.nuvio.app.features.player.desktop.macosTitleBarDoubleClick
+import com.nuvio.app.features.player.desktop.notifyDesktopAppFullscreenChanged
 import com.nuvio.app.features.player.desktop.MacosAppMenuBar
 import com.nuvio.app.features.player.desktop.preloadNativePlayerBridgeAsync
 import com.nuvio.app.features.player.desktop.registerDesktopAppFullscreenToggle
@@ -223,6 +224,7 @@ fun main(args: Array<String>) {
                     snapshotFlow { windowState.placement }
                         .collect { placement ->
                             DesktopWindowModeStorage.saveWasFullscreen(placement == WindowPlacement.Fullscreen)
+                            notifyDesktopAppFullscreenChanged()
                         }
                 }
             }
@@ -265,6 +267,16 @@ fun main(args: Array<String>) {
                     },
                 )
                 val uninstallFullscreenShortcuts = installDesktopAppFullscreenShortcuts(window)
+                // macOS fullscreen transitions finish asynchronously and bypass WindowState;
+                // the resize at the end of each one is the reliable signal to refresh UI + storage.
+                val fullscreenResizeListener = object : java.awt.event.ComponentAdapter() {
+                    override fun componentResized(e: java.awt.event.ComponentEvent?) {
+                        if (DesktopHostOs.current != DesktopHostOs.MACOS) return
+                        DesktopWindowModeStorage.saveWasFullscreen(fullscreenController.isFullscreen(window, windowState))
+                        notifyDesktopAppFullscreenChanged()
+                    }
+                }
+                window.addComponentListener(fullscreenResizeListener)
                 val uninstallGlobalBackNavigation = installDesktopGlobalBackNavigation(window)
                 val uninstallAppScaleShortcuts = installDesktopAppScaleShortcuts(window)
                 val uninstallDebugLogShortcut = com.nuvio.app.core.diagnostics.installDesktopDebugLogShortcut(window)
@@ -277,6 +289,7 @@ fun main(args: Array<String>) {
                     uninstallAppScaleShortcuts()
                     uninstallDebugLogShortcut()
                     untrackMaximizedBounds()
+                    window.removeComponentListener(fullscreenResizeListener)
                     unregisterFullscreenToggle()
                 }
             }

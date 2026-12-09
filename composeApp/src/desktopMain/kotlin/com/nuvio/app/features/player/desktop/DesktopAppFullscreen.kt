@@ -59,7 +59,7 @@ private object DesktopAppFullscreen {
     fun isFullscreen(window: Window? = null): Boolean =
         fullscreenStateProvider?.invoke(window) == true
 
-    private fun notifyChanged() {
+    fun notifyChanged() {
         _changes.value += 1
     }
 }
@@ -84,6 +84,11 @@ internal fun exitDesktopAppFullscreen(window: Window? = null) {
 
 internal fun isDesktopAppFullscreen(window: Window? = null): Boolean =
     DesktopAppFullscreen.isFullscreen(window)
+
+// macOS enters/exits fullscreen asynchronously, so the toggle-time bump reads stale state.
+internal fun notifyDesktopAppFullscreenChanged() {
+    DesktopAppFullscreen.notifyChanged()
+}
 
 internal val desktopFullscreenChanges: StateFlow<Int>
     get() = DesktopAppFullscreen.changes
@@ -157,6 +162,9 @@ internal class DesktopAppFullscreenController {
     fun isFullscreen(window: Window, windowState: WindowState): Boolean =
         if (DesktopHostOs.current == DesktopHostOs.WINDOWS) {
             windowsFullscreenState?.window === window
+        } else if (DesktopHostOs.current == DesktopHostOs.MACOS && window is ComposeWindow) {
+            // Native AppKit toggles never write back to WindowState, so ask the window itself.
+            window.placement == WindowPlacement.Fullscreen
         } else {
             windowState.placement == WindowPlacement.Fullscreen
         }
@@ -181,16 +189,22 @@ internal class DesktopAppFullscreenController {
             restoreWindowPlacement = windowState.placement
                 .takeUnless { it == WindowPlacement.Fullscreen }
                 ?: WindowPlacement.Floating
+            // Enter the same way we exit on macOS: after a native exit, Compose's memoized
+            // placement is stale and a placement write is silently skipped.
+            if (requestNativeComposeFullscreen(window, fullscreen = true)) return
             windowState.placement = WindowPlacement.Fullscreen
         }
     }
 
-    private fun requestNativeComposeFullscreenExit(window: Window): Boolean {
+    private fun requestNativeComposeFullscreenExit(window: Window): Boolean =
+        requestNativeComposeFullscreen(window, fullscreen = false)
+
+    private fun requestNativeComposeFullscreen(window: Window, fullscreen: Boolean): Boolean {
         if (DesktopHostOs.current != DesktopHostOs.MACOS) return false
         return runCatching {
             NativePlayerBridge.setMacosWindowFullscreen(
                 windowViewPtr = AwtNativeViewResolver.resolveNativeViewPointer(window),
-                fullscreen = false,
+                fullscreen = fullscreen,
             )
         }.isSuccess
     }
