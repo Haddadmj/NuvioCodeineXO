@@ -41,9 +41,10 @@ jobs:
     env:
       NUVIO_DESKTOP_VERSION_NAME: ${{ needs.version.outputs.version }}
       NUVIO_MACOS_SIGNING_IDENTITY: ${{ secrets.NUVIO_MACOS_SIGNING_IDENTITY }}
-      NUVIO_MACOS_NOTARY_APPLE_ID: ${{ secrets.NUVIO_MACOS_NOTARY_APPLE_ID }}
-      NUVIO_MACOS_NOTARY_TEAM_ID: ${{ secrets.NUVIO_MACOS_NOTARY_TEAM_ID }}
-      NUVIO_MACOS_NOTARY_PASSWORD: ${{ secrets.NUVIO_MACOS_NOTARY_PASSWORD }}
+      # Notarized with an App Store Connect API key (no Apple ID password needed).
+      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
       MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
     steps:
@@ -63,7 +64,7 @@ jobs:
         run: |
           missing=()
           for name in NUVIO_SUPABASE_URL NUVIO_SUPABASE_ANON_KEY NUVIO_MACOS_SIGNING_IDENTITY \
-            NUVIO_MACOS_NOTARY_APPLE_ID NUVIO_MACOS_NOTARY_TEAM_ID NUVIO_MACOS_NOTARY_PASSWORD \
+            ASC_KEY_P8_BASE64 ASC_KEY_ID ASC_ISSUER_ID \
             MACOS_CERTIFICATE_P12_BASE64 MACOS_CERTIFICATE_PASSWORD; do
             [[ -n "${!name}" ]] || missing+=("${name}")
           done
@@ -87,13 +88,13 @@ jobs:
           security list-keychains -d user -s "${keychain}" $(security list-keychains -d user | tr -d '"')
           security find-identity -v -p codesigning "${keychain}"
 
-      - name: Build, sign and notarize DMG
+      - name: Build and sign DMG
         run: |
-          ./gradlew :composeApp:notarizeReleaseDmg \
+          ./gradlew :composeApp:packageReleaseDmg \
             -Pcompose.desktop.packaging.checkJdkVendor=false \
             --no-configuration-cache --no-daemon --stacktrace
 
-      - name: Staple and verify DMG
+      - name: Notarize, staple and verify DMG
         run: |
           shopt -s nullglob
           dmgs=(composeApp/build/compose/binaries/main-release/dmg/*.dmg)
@@ -104,6 +105,16 @@ jobs:
           mkdir -p out
           out="out/Nightreel-macOS-arm64-${NUVIO_DESKTOP_VERSION_NAME}.dmg"
           mv "${dmgs[0]}" "${out}"
+          key="${RUNNER_TEMP}/AuthKey.p8"
+          printf '%s' "${ASC_KEY_P8_BASE64}" | base64 --decode > "${key}"
+          xcrun notarytool submit "${out}" --wait --timeout 1h \
+            --key "${key}" --key-id "${ASC_KEY_ID}" --issuer "${ASC_ISSUER_ID}" \
+            --output-format json | tee notary.json
+          rm -f "${key}"
+          if ! grep -q '"status" *: *"Accepted"' notary.json; then
+            echo "Notarization was not accepted." >&2
+            exit 1
+          fi
           xcrun stapler staple "${out}"
           xcrun stapler validate "${out}"
           spctl -a -t open --context context:primary-signature -v "${out}"
