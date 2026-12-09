@@ -53,6 +53,10 @@ jobs:
       - name: Fetch macOS libmpv runtime
         run: git lfs pull --include="composeApp/src/desktopMain/native/macos/**" --exclude=""
 
+      # The build declares local.properties as an input; values come from the env above.
+      - name: Create empty local.properties
+        run: touch local.properties
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -142,6 +146,10 @@ jobs:
       - name: Fetch Windows libmpv runtime
         shell: bash
         run: git lfs pull --include="composeApp/src/desktopMain/native/windows/runtime/**" --exclude=""
+
+      - name: Create empty local.properties
+        shell: bash
+        run: touch local.properties
 
       - uses: actions/setup-java@v5
         with:
